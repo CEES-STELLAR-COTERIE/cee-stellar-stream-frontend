@@ -64,7 +64,7 @@ export function CancelButton({ stream, onCanceled }: CancelButtonProps) {
               Cancel this stream?
             </h3>
             <p className="mt-1 text-sm text-muted">
-              This can't be undone. Funds will be split right now based on what's already vested.
+              This can&apos;t be undone. Funds will be split right now based on what&apos;s already vested.
             </p>
 
             <div className="mt-4 space-y-3 rounded-xl border border-border bg-surface-raised p-4">

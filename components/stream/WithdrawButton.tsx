@@ -137,7 +137,7 @@ export function WithdrawButton({ stream, onWithdrawn }: WithdrawButtonProps) {
         {panel === "submitting" ? "Confirming on-chain…" : "Confirm withdrawal"}
       </button>
       <p className="mt-2 text-center text-xs text-muted">
-        We'll re-check your available balance on-chain before submitting.
+        We&apos;ll re-check your available balance on-chain before submitting.
       </p>
     </div>
   );
