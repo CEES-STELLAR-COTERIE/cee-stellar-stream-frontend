@@ -53,7 +53,7 @@ export function isValidStellarAddress(address: string): boolean {
 
 export function isValidContractId(id: string): boolean {
   if (!id) return false;
-  return StrKey.isValidContractId(id);
+  return StrKey.isValidContract(id);
 }
 
 export function explorerAccountUrl(network: NetworkId, address: string): string {
