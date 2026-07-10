@@ -1,5 +1,9 @@
-import type { CreateStreamInput, PlatformStats, Stream, Token, TxResult } from "@/types";
+import type { CreateStreamInput, PlatformStats, Stream, TxResult } from "@/types";
 import { computeStatus } from "@/lib/streaming";
+import { XLM_TOKEN, KNOWN_TOKENS } from "@/lib/tokens";
+import { SorobanStreamContractClient } from "@/lib/contracts.soroban";
+
+export { XLM_TOKEN, KNOWN_TOKENS };
 
 /**
  * Contract client seam. Every page talks to streams exclusively through this
@@ -20,13 +24,6 @@ export interface StreamContractClient {
   withdraw(streamId: string, amount: string, recipientPublicKey: string): Promise<TxResult>;
   cancelStream(streamId: string, senderPublicKey: string): Promise<TxResult>;
 }
-
-export const XLM_TOKEN: Token = { code: "XLM", issuer: null, decimals: 7 };
-
-export const KNOWN_TOKENS: Token[] = [
-  XLM_TOKEN,
-  { code: "USDC", issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", decimals: 7 },
-];
 
 const STORAGE_KEY = "stellar-stream:mock-streams:v1";
 const GENESIS_LEDGER_TIME = Math.floor(Date.now() / 1000) - 400000;
@@ -171,7 +168,8 @@ function hydrateStatus(stream: Stream & { canceledAt?: number }): Stream {
   return { ...stream, status };
 }
 
-class MockStreamContractClient implements StreamContractClient {
+/** Kept available for offline demo/dev use — swap it back in at the bottom of this file if needed. */
+export class MockStreamContractClient implements StreamContractClient {
   async getStream(id: string): Promise<Stream | null> {
     const store = loadStore();
     const found = store.streams.find((s) => s.id === id);
@@ -274,5 +272,5 @@ class MockStreamContractClient implements StreamContractClient {
   }
 }
 
-/** The single seam the rest of the app depends on. Swap this implementation to point at real Soroban contract calls. */
-export const contractClient: StreamContractClient = new MockStreamContractClient();
+/** The single seam the rest of the app depends on. Currently wired to the real Soroban contract calls (see lib/contracts.soroban.ts); swap back to `new MockStreamContractClient()` for offline demo/dev use. */
+export const contractClient: StreamContractClient = new SorobanStreamContractClient();

@@ -80,3 +80,36 @@ export function estimateCurrentLedgerTime(anchorTimeSeconds: number, anchorWallC
   const elapsedMs = Date.now() - anchorWallClockMs;
   return anchorTimeSeconds + elapsedMs / 1000;
 }
+
+/**
+ * Converts a unix-second timestamp to an approximate ledger sequence number,
+ * anchored to a recently-observed (ledger, time) pair. The contract times
+ * everything in ledgers, not wall-clock seconds, so this is the inverse of
+ * `estimateCurrentLedgerTime` and is how the real Soroban contract client
+ * (`lib/contracts.soroban.ts`) translates UI-entered dates into
+ * `start_ledger`/`end_ledger`/`cliff_ledger` arguments.
+ */
+export function estimateLedgerFromTime(targetUnixSeconds: number, anchor: { ledger: number; time: number }): number {
+  const deltaSeconds = targetUnixSeconds - anchor.time;
+  return Math.round(anchor.ledger + deltaSeconds / APPROX_LEDGER_TIME_SECONDS);
+}
+
+/** Converts a ledger sequence number back to an approximate unix-second timestamp, given the same kind of anchor. */
+export function estimateTimeFromLedger(ledger: number, anchor: { ledger: number; time: number }): number {
+  const deltaLedgers = ledger - anchor.ledger;
+  return Math.round(anchor.time + deltaLedgers * APPROX_LEDGER_TIME_SECONDS);
+}
+
+/** Fetches a fresh (ledger, time) anchor from Horizon — the most recently closed ledger and its close time. */
+export async function fetchLedgerAnchor(network: NetworkId): Promise<{ ledger: number; time: number }> {
+  const { horizonUrl } = getNetworkConfig(network);
+  const res = await fetch(`${horizonUrl}/ledgers?order=desc&limit=1`);
+  if (!res.ok) throw new Error(`Failed to fetch latest ledger from Horizon (${res.status}).`);
+  const body = await res.json();
+  const record = body?._embedded?.records?.[0];
+  if (!record) throw new Error("Horizon returned no ledgers.");
+  return {
+    ledger: record.sequence as number,
+    time: Math.floor(new Date(record.closed_at as string).getTime() / 1000),
+  };
+}
